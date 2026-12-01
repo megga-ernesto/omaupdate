@@ -1,7 +1,6 @@
 """Aplica blur a una sola capa mientras el panel lo solicita."""
 
 import fcntl
-import json
 import os
 from pathlib import Path
 import re
@@ -14,14 +13,19 @@ stopped = threading.Event()
 
 
 def hyprctl(*args):
-    return subprocess.run(
-        ["hyprctl", *args], check=True, capture_output=True, text=True, timeout=3
-    ).stdout.strip()
+    result = subprocess.run(
+        ["hyprctl", *args], capture_output=True, text=True, timeout=3
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or result.stdout.strip()
+                           or f"hyprctl exited with status {result.returncode}")
+    return result.stdout.strip()
 
 
 def evaluate(lua):
-    if hyprctl("eval", lua) != "ok":
-        raise RuntimeError("Hyprland rejected the layer rule")
+    reply = hyprctl("eval", lua)
+    if reply != "ok":
+        raise RuntimeError(reply or "Hyprland returned an empty reply")
 
 
 def main(namespace):
@@ -40,8 +44,10 @@ def main(namespace):
                 stopped.wait(0.075)
         if stopped.is_set():
             return
-        if not json.loads(hyprctl("-j", "getoption", "decoration:blur:enabled"))["bool"]:
-            raise RuntimeError("Compositor blur disabled")
+        # Use the same Lua API as the layer rule. The legacy CLI's JSON
+        # representation of a boolean is not part of this contract.
+        evaluate('assert(hl.get_config("decoration.blur.enabled") == true, '
+                 '"Compositor blur disabled")')
         # Tabla Lua en memoria del compositor. Una regla reutilizable por capa.
         slot = f'omaMaterialRules["{namespace}"]'
         try:
@@ -53,7 +59,10 @@ def main(namespace):
             )
             stopped.wait()
         finally:
-            evaluate(f'if omaMaterialRules and {slot} then {slot}:set_enabled(false) end')
+            try:
+                evaluate(f'if omaMaterialRules and {slot} then {slot}:set_enabled(false) end')
+            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                print(f"Panel blur cleanup: {error}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ Ui.KeyboardPanel {
     }
     readonly property bool glass: finish === "glass" || finish === "blur"
     readonly property bool materialApplied: material.applied
-    readonly property string requestedLayerName: finish === "base" ? "omarchy-keyboard-panel" : layerName
+    readonly property string requestedLayerName: materialApplied ? layerName : "omarchy-keyboard-panel"
     property string mappedLayerName: "omarchy-keyboard-panel"
     property bool remappingLayer: false
     readonly property bool needsBlur: open && finish === "blur" && materialApplied
@@ -40,6 +40,10 @@ Ui.KeyboardPanel {
         : C.Border.surfaceSpec("popups", "border", C.Color.popups.border, Math.max(1, C.Style.space(2)))
 
     function setFinish(mode) {
+        if (owner.settings?.appearanceMode === mode) {
+            saveFailed = false
+            return
+        }
         const entry = Object.assign({}, owner.settings, {id: owner.moduleName, appearanceMode: mode})
         saveFailed = !bar?.shell?.updateEntryInline(owner.moduleName, entry)
         if (!saveFailed) owner.settings = entry
@@ -76,6 +80,9 @@ Ui.KeyboardPanel {
     property Process backdrop: Process {
         running: panel.needsBlur
         command: ["python3", "-B", decodeURIComponent(Qt.resolvedUrl("backdrop.py").toString().slice(7)), panel.layerName]
+        stderr: SplitParser {
+            onRead: line => console.warn(panel.layerName + ": " + line)
+        }
         onStarted: panel.blurFailed = false
         onExited: code => panel.blurFailed = panel.needsBlur && code !== 0
     }
