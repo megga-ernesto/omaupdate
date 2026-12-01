@@ -51,7 +51,7 @@ Item {
         when: material.applied
         target: material.frame
         property: "radius"
-        value: C.Style.space(20)
+        value: C.Style.cornerRadius
     }
 
     Rectangle {
@@ -70,8 +70,8 @@ Item {
         anchors.topMargin: 1
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: C.Style.space(24)
-        anchors.rightMargin: C.Style.space(24)
+        anchors.leftMargin: Math.max(C.Style.space(12), material.frame?.radius ?? 0)
+        anchors.rightMargin: Math.max(C.Style.space(12), material.frame?.radius ?? 0)
         height: 1
         gradient: Gradient {
             orientation: Gradient.Horizontal

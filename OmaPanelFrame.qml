@@ -36,7 +36,7 @@ Ui.KeyboardPanel {
     contentWidth: fittedContentWidth(preferredWidth + (wide ? settingsWidth + C.Style.spacing.panelGap : 0))
     contentHeight: fittedContentHeight(loadedContentHeight)
     focusTarget: loadedContent
-    borderSpec: materialApplied ? C.Border.flat(Qt.alpha(C.Color.popups.text, 0.24), 1)
+    borderSpec: materialApplied ? C.Border.flat(Qt.alpha(C.Color.popups.text, 0.24), C.Style.spacing.hairline)
         : C.Border.surfaceSpec("popups", "border", C.Color.popups.border, Math.max(1, C.Style.space(2)))
 
     function setFinish(mode) {

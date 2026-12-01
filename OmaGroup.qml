@@ -12,7 +12,7 @@ Ui.BorderSurface {
     implicitHeight: fields.implicitHeight + 2 * inset
     radius: C.Style.cornerRadius
     color: Qt.alpha(C.Color.popups.text, 0.055)
-    borderSpec: C.Border.flat(Qt.alpha(C.Color.popups.text, 0.15), 1)
+    borderSpec: C.Border.flat(Qt.alpha(C.Color.popups.text, 0.15), C.Style.spacing.hairline)
 
     property Item contents: ColumnLayout {
         id: fields
